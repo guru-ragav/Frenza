@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Reusable Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'guru42ragav@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidMenuItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'name', 'price', 'pricesByBranch', 'soldOut', 'soldOutByBranch',
+          'description', 'portionNote', 'category', 'spiceLevel',
+          'imageKey', 'imageSrc', 'imageAlt', 'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'price', 'pricesByBranch', 'soldOut', 'soldOutByBranch',
+          'description', 'portionNote', 'category', 'spiceLevel',
+          'imageKey', 'imageSrc', 'imageAlt', 'sortOrder', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == itemId
+        && data.id.size() >= 1
+        && data.id.size() <= 100
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 50000
+        && data.pricesByBranch is map
+        && data.pricesByBranch.keys().hasAll(['kk-nagar', 'sambakulam'])
+        && data.pricesByBranch.keys().hasOnly(['kk-nagar', 'sambakulam'])
+        && data.pricesByBranch['kk-nagar'] is number
+        && data.pricesByBranch['kk-nagar'] >= 0
+        && data.pricesByBranch['kk-nagar'] <= 50000
+        && data.pricesByBranch['sambakulam'] is number
+        && data.pricesByBranch['sambakulam'] >= 0
+        && data.pricesByBranch['sambakulam'] <= 50000
+        && data.soldOut is bool
+        && data.soldOutByBranch is map
+        && data.soldOutByBranch.keys().hasAll(['kk-nagar', 'sambakulam'])
+        && data.soldOutByBranch.keys().hasOnly(['kk-nagar', 'sambakulam'])
+        && data.soldOutByBranch['kk-nagar'] is bool
+        && data.soldOutByBranch['sambakulam'] is bool
+        && data.description is string
+        && data.description.size() <= 400
+        && data.portionNote is string
+        && data.portionNote.size() <= 100
+        && data.category is string
+        && data.category in ['Mandi Platters', 'Al Faham Grills', 'Mutton', 'Sides', 'Drinks']
+        && data.spiceLevel is int
+        && data.spiceLevel >= 1
+        && data.spiceLevel <= 3
+        && data.imageKey is string
+        && data.imageKey.size() <= 100
+        && data.imageSrc is string
+        && data.imageSrc.size() <= 500
+        && data.imageAlt is string
+        && data.imageAlt.size() <= 250
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOffer(data, offerId) {
+      return data.keys().hasAll([
+          'id', 'title', 'badge', 'description', 'price', 'dates',
+          'featured', 'active', 'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'badge', 'description', 'price', 'dates',
+          'featured', 'active', 'sortOrder', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == offerId
+        && data.id.size() >= 1
+        && data.id.size() <= 100
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.badge is string
+        && data.badge.size() <= 60
+        && data.description is string
+        && data.description.size() <= 400
+        && data.price is string
+        && data.price.size() >= 1
+        && data.price.size() <= 100
+        && data.dates is string
+        && data.dates.size() >= 1
+        && data.dates.size() <= 120
+        && data.featured is bool
+        && data.active is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBranchSettings(data, branchId) {
+      return data.keys().hasAll(['id', 'name', 'hours', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'hours', 'updatedAt'])
+        && data.id is string
+        && data.id == branchId
+        && data.id in ['kk-nagar', 'sambakulam']
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.hours is string
+        && data.hours.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'branchId', 'branchName', 'orderType', 'status',
+          'customerName', 'customerPhone', 'deliveryAddress', 'orderNotes',
+          'items', 'subtotal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'branchId', 'branchName', 'orderType', 'status',
+          'customerName', 'customerPhone', 'deliveryAddress', 'orderNotes',
+          'items', 'subtotal', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id == orderId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.branchId is string
+        && data.branchId in ['kk-nagar', 'sambakulam']
+        && data.branchName is string
+        && data.branchName.size() >= 1
+        && data.branchName.size() <= 80
+        && data.orderType is string
+        && data.orderType in ['Delivery', 'Pickup', 'Dine-in']
+        && data.status is string
+        && data.status in ['received', 'preparing', 'out for delivery', 'delivered']
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 100
+        && data.customerPhone is string
+        && data.customerPhone.size() == 10
+        && data.customerPhone.matches('^[0-9]{10}$')
+        && data.deliveryAddress is string
+        && data.deliveryAddress.size() <= 350
+        && (data.orderType != 'Delivery' || data.deliveryAddress.size() >= 10)
+        && data.orderNotes is string
+        && data.orderNotes.size() <= 300
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 30
+        && data.items[0] is map
+        && data.items[0].keys().hasAll(['itemId', 'name', 'quantity', 'unitPrice', 'lineTotal', 'note'])
+        && data.items[0].keys().hasOnly(['itemId', 'name', 'quantity', 'unitPrice', 'lineTotal', 'note'])
+        && data.items[0].itemId is string
+        && data.items[0].itemId.size() <= 100
+        && data.items[0].name is string
+        && data.items[0].name.size() <= 120
+        && data.items[0].quantity is int
+        && data.items[0].quantity >= 1
+        && data.items[0].quantity <= 100
+        && data.items[0].unitPrice is number
+        && data.items[0].unitPrice >= 0
+        && data.items[0].lineTotal is number
+        && data.items[0].lineTotal >= 0
+        && data.items[0].note is string
+        && data.items[0].note.size() <= 160
+        && data.subtotal is number
+        && data.subtotal >= 0
+        && data.subtotal <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminStaff(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && data.uid is string
+        && data.uid == targetUid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 150
+        && data.role is string
+        && data.role in ['staff', 'owner']
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /menuItems/{itemId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidMenuItem(incoming(), itemId)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidMenuItem(incoming(), itemId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'price', 'pricesByBranch', 'soldOut', 'soldOutByBranch',
+          'description', 'portionNote', 'category', 'spiceLevel',
+          'imageKey', 'imageSrc', 'imageAlt', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /offers/{offerId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidId(offerId)
+        && isValidOffer(incoming(), offerId)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(offerId)
+        && isValidOffer(incoming(), offerId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'badge', 'description', 'price', 'dates',
+          'featured', 'active', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidId(branchId)
+        && isValidBranchSettings(incoming(), branchId)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(branchId)
+        && isValidBranchSettings(incoming(), branchId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'hours', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().status == 'received'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().branchId == existing().branchId
+        && incoming().branchName == existing().branchName
+        && incoming().orderType == existing().orderType
+        && incoming().customerName == existing().customerName
+        && incoming().customerPhone == existing().customerPhone
+        && incoming().deliveryAddress == existing().deliveryAddress
+        && incoming().orderNotes == existing().orderNotes
+        && incoming().items == existing().items
+        && incoming().subtotal == existing().subtotal
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwnerEmail()
+        && isValidId(uid)
+        && isValidAdminStaff(incoming(), uid)
+        && incoming().createdAt == request.time;
+      allow update: if isOwnerEmail()
+        && isValidId(uid)
+        && isValidAdminStaff(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isOwnerEmail() && isValidId(uid);
+    }
+  }
+}

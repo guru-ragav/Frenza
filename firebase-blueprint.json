@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A non-veg mandi or grill dish available across Frenza Mandi branches with per-branch pricing and availability.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Slug identifier for the dish.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the dish.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "price": {
+          "type": "number",
+          "description": "Default price in INR."
+        },
+        "pricesByBranch": {
+          "type": "object",
+          "description": "Per-branch INR price map keyed by kk-nagar and sambakulam."
+        },
+        "soldOut": {
+          "type": "boolean",
+          "description": "Global sold-out flag across all branches."
+        },
+        "soldOutByBranch": {
+          "type": "object",
+          "description": "Per-branch boolean sold-out map keyed by kk-nagar and sambakulam."
+        },
+        "description": {
+          "type": "string",
+          "description": "Dish description text.",
+          "maxLength": 400
+        },
+        "portionNote": {
+          "type": "string",
+          "description": "Optional serving portion note.",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Menu category tab.",
+          "enum": ["Mandi Platters", "Al Faham Grills", "Mutton", "Sides", "Drinks"]
+        },
+        "spiceLevel": {
+          "type": "integer",
+          "description": "Spice rating from 1 to 3."
+        },
+        "imageKey": {
+          "type": "string",
+          "description": "Asset key matching src/assets.js.",
+          "maxLength": 100
+        },
+        "imageSrc": {
+          "type": "string",
+          "description": "Relative asset path or image URL.",
+          "maxLength": 500
+        },
+        "imageAlt": {
+          "type": "string",
+          "description": "Accessible alt text for the dish photo.",
+          "maxLength": 250
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display order index."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "price",
+        "pricesByBranch",
+        "soldOut",
+        "soldOutByBranch",
+        "description",
+        "portionNote",
+        "category",
+        "spiceLevel",
+        "imageKey",
+        "imageSrc",
+        "imageAlt",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Promotional offer displayed in the Offers banner and grid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Slug identifier for the offer.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Offer headline.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "badge": {
+          "type": "string",
+          "description": "Short label badge above the offer title.",
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "description": "Offer details copy.",
+          "maxLength": 400
+        },
+        "price": {
+          "type": "string",
+          "description": "Offer price text.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dates": {
+          "type": "string",
+          "description": "Valid dates or schedule text.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether this offer appears in the highlight banner."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this offer is currently visible on the public site."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display order index."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "badge",
+        "description",
+        "price",
+        "dates",
+        "featured",
+        "active",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "BranchSettings": {
+      "title": "BranchSettings",
+      "description": "Editable opening hours and status for a Frenza Mandi branch.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Branch identifier.",
+          "enum": ["kk-nagar", "sambakulam"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Branch display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "hours": {
+          "type": "string",
+          "description": "Opening hours string for the branch.",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["id", "name", "hours", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order recorded at checkout for branch tracking and status updates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Generated order document identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "branchId": {
+          "type": "string",
+          "description": "Target Madurai branch ID.",
+          "enum": ["kk-nagar", "sambakulam"]
+        },
+        "branchName": {
+          "type": "string",
+          "description": "Target Madurai branch display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "orderType": {
+          "type": "string",
+          "description": "Fulfillment mode chosen by customer.",
+          "enum": ["Delivery", "Pickup", "Dine-in"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Kitchen fulfillment status updated by staff.",
+          "enum": ["received", "preparing", "out for delivery", "delivered"]
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "10-digit Indian mobile number.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{10}$"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Delivery street address (empty for Pickup and Dine-in).",
+          "maxLength": 350
+        },
+        "orderNotes": {
+          "type": "string",
+          "description": "Optional order instructions.",
+          "maxLength": 300
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of 1 to 30 ordered dish line items with itemId, name, quantity, unitPrice, lineTotal, and note."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Calculated order total in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest status update."
+        }
+      },
+      "required": [
+        "id",
+        "branchId",
+        "branchName",
+        "orderType",
+        "status",
+        "customerName",
+        "customerPhone",
+        "deliveryAddress",
+        "orderNotes",
+        "items",
+        "subtotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminStaff": {
+      "title": "AdminStaff",
+      "description": "Authorized restaurant staff record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the staff member.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "description": "Role within the admin portal.",
+          "enum": ["staff", "owner"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when staff access was granted."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/MenuItem"
+      },
+      "description": "Publicly readable menu catalog editable by authenticated admins."
+    },
+    "/offers/{offerId}": {
+      "schema": {
+        "$ref": "#/entities/Offer"
+      },
+      "description": "Publicly readable seasonal offers editable by authenticated admins."
+    },
+    "/branches/{branchId}": {
+      "schema": {
+        "$ref": "#/entities/BranchSettings"
+      },
+      "description": "Publicly readable branch opening hours editable by authenticated admins."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Customer orders written at checkout; PII-protected so only authenticated admins can read, list, or update fulfillment status."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminStaff"
+      },
+      "description": "Staff allowlist documents granting access to the /admin portal."
+    }
+  }
+}
