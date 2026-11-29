@@ -182,3 +182,8 @@ export const LEGAL_DOCS = {
     ],
   },
 };
+
+export const reservationPolicy = [
+  'Please arrive within 15 minutes of your booked time. If you do not arrive within 15 minutes, your table will be given to the next guest.',
+  'Your table may take 5 to 10 minutes to become free if the previous guests are still finishing their meal. Thank you for your patience.',
+];
